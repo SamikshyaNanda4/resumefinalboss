@@ -1,7 +1,8 @@
 'use client';
 
-import Editor from '@monaco-editor/react';
+import Editor, { type Monaco } from '@monaco-editor/react';
 import { useTheme } from 'next-themes';
+import { registerLatexLanguages } from '@/lib/monaco-languages';
 
 interface CodeEditorProps {
   value: string;
@@ -12,6 +13,10 @@ interface CodeEditorProps {
 
 export function CodeEditor({ value, onChange, language = 'latex', fileName }: CodeEditorProps) {
   const { theme } = useTheme();
+
+  const handleEditorWillMount = (monaco: Monaco) => {
+    registerLatexLanguages(monaco);
+  };
 
   return (
     <div className="h-full flex flex-col bg-white dark:bg-zinc-900">
@@ -29,7 +34,8 @@ export function CodeEditor({ value, onChange, language = 'latex', fileName }: Co
           language={language}
           value={value}
           onChange={onChange}
-          theme={theme === 'dark' ? 'vs-dark' : 'vs-light'}
+          theme={'vs-dark'}
+          beforeMount={handleEditorWillMount}
           options={{
             minimap: { enabled: true },
             fontSize: 14,

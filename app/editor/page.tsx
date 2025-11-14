@@ -1,8 +1,14 @@
 'use client';
 
-import { ResumeEditor } from '@/components/resume-editor/resume-editor';
+import dynamic from 'next/dynamic';
 import { FileNode } from '@/types/latex';
 import { compileLatex } from '@/lib/latex-compiler';
+
+// Dynamically import ResumeEditor with SSR disabled to avoid issues with Monaco and PDF.js
+const ResumeEditor = dynamic(
+  () => import('@/components/resume-editor/resume-editor').then(mod => ({ default: mod.ResumeEditor })),
+  { ssr: false }
+);
 
 // Sample LaTeX resume structure with organized file tree
 const sampleFiles: FileNode[] = [
