@@ -1,29 +1,88 @@
+import 'server-only';
 import { FileNode } from '@/types/latex';
+import puppeteer from 'puppeteer';
+import { parse, HtmlGenerator } from 'latex.js';
 
 /**
- * Placeholder LaTeX compiler
+ * Convert HTML to PDF using Puppeteer
+ */
+export async function htmlToPdf(html: string): Promise<Buffer> {
+  let browser;
+  try {
+    browser = await puppeteer.launch({
+      headless: true,
+      args: [
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-gpu'
+      ]
+    });
+
+    const page = await browser.newPage();
+
+    // Set content with proper styling for LaTeX output
+    await page.setContent(html, {
+      waitUntil: 'networkidle0'
+    });
+
+    // Generate PDF
+    const pdfBytes = await page.pdf({
+      format: 'A4',
+      printBackground: true,
+      margin: {
+        top: '20mm',
+        right: '20mm',
+        bottom: '20mm',
+        left: '20mm'
+      }
+    });
+
+    // Convert Uint8Array to Buffer
+    return Buffer.from(pdfBytes);
+  } finally {
+    if (browser) {
+      await browser.close();
+    }
+  }
+}
+
+/**
+ * LaTeX compiler using latex.js and Puppeteer
  *
- * This is a mock implementation that returns null to show "no PDF available" message.
- *
- * To implement real LaTeX compilation, you can:
- * 1. Create a backend API with Docker + pdflatex
- * 2. Use a third-party service (Overleaf API, LaTeX.Online)
- * 3. Use SwiftLaTeX (WebAssembly) for client-side compilation
+ * Compiles LaTeX to HTML using latex.js, then converts to PDF using Puppeteer
  */
 export async function compileLatex(
   files: FileNode[],
   mainFile: string
 ): Promise<string | null> {
-  // Simulate compilation delay
-  await new Promise(resolve => setTimeout(resolve, 1000));
+  try {
+    // Find the main file content
+    const mainFileNode = findFileByPath(files, mainFile);
+    if (!mainFileNode || !mainFileNode.content) {
+      throw new Error(`Main file ${mainFile} not found or has no content`);
+    }
 
-  // For now, return null to show "no PDF available" message
-  // This allows you to see the editor working without actual compilation
-  console.log('LaTeX compilation not implemented yet');
-  console.log('Files:', files);
-  console.log('Main file:', mainFile);
+    // Parse LaTeX to HTML using latex.js
+    const generator = parse(mainFileNode.content, {
+      generator: new HtmlGenerator({ hyphenate: false })
+    });
 
-  return null;
+    // Get the HTML output
+    const { htmlDocument } = generator;
+    const htmlContent = htmlDocument.documentElement.outerHTML;
+
+    // Convert HTML to PDF
+    const pdfBuffer = await htmlToPdf(htmlContent);
+
+    // Convert to base64 data URL
+    const pdfBase64 = pdfBuffer.toString('base64');
+    return `data:application/pdf;base64,${pdfBase64}`;
+
+  } catch (error) {
+    console.error('LaTeX compilation error:', error);
+    throw error;
+  }
 }
 
 /**

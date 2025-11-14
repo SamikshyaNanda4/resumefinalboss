@@ -2,7 +2,6 @@
 
 import dynamic from 'next/dynamic';
 import { FileNode } from '@/types/latex';
-import { compileLatex } from '@/lib/latex-compiler';
 
 // Dynamically import ResumeEditor with SSR disabled to avoid issues with Monaco and PDF.js
 const ResumeEditor = dynamic(
@@ -320,9 +319,27 @@ Thumbs.db`,
 
 export default function EditorPage() {
   const handleCompile = async (files: FileNode[], mainFile: string) => {
-    // In production, this would call your backend API
-    const pdfUrl = await compileLatex(files, mainFile);
-    return pdfUrl;
+    try {
+      // Call the backend API to compile LaTeX
+      const response = await fetch('/api/compile', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ files, mainFile }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Compilation failed');
+      }
+
+      const data = await response.json();
+      return data.pdfUrl;
+    } catch (error) {
+      console.error('Compilation error:', error);
+      throw error;
+    }
   };
 
   const handleSave = async (files: FileNode[]) => {

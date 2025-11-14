@@ -1,7 +1,6 @@
 'use client';
 
 import Editor, { type Monaco } from '@monaco-editor/react';
-import { useTheme } from 'next-themes';
 import { registerLatexLanguages } from '@/lib/monaco-languages';
 
 interface CodeEditorProps {
@@ -12,7 +11,6 @@ interface CodeEditorProps {
 }
 
 export function CodeEditor({ value, onChange, language = 'latex', fileName }: CodeEditorProps) {
-  const { theme } = useTheme();
 
   const handleEditorWillMount = (monaco: Monaco) => {
     registerLatexLanguages(monaco);
